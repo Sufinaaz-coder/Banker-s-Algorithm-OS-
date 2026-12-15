@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banker's Algorithm Simulator - Deadlock Avoidance</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <h1>Banker's Algorithm Simulator</h1>
+            <p class="subtitle">Interactive Deadlock Avoidance &amp; Resource Allocation Management</p>
+            <button id="helpBtn" class="btn btn--secondary" aria-label="Open help">?
+                <span class="tooltip">Click for help &amp; instructions</span>
+            </button>
+        </header>
+
+        <!-- Tab Navigation -->
+        <nav class="tab-nav">
+            <button class="tab-btn active" data-tab="simulator">Simulator</button>
+            <button class="tab-btn" data-tab="evaluation">Evaluation Cycle</button>
+        </nav>
+
+        <!-- Tab Content -->
+        <div class="tab-content">
+            <!-- Simulator Tab -->
+            <div id="simulator" class="tab-pane active">
+                <div class="simulator-layout">
+                    <!-- Left Panel -->
+                    <div class="left-panel">
+                        <!-- System Configuration -->
+                        <section class="card config-section">
+                            <h2>System Configuration</h2>
+                            <div class="form-group">
+                                <label for="sampleScenario">Load Sample Scenario:</label>
+                                <select id="sampleScenario" class="form-control">
+                                    <option value="">-- Select a scenario --</option>
+                                    <option value="0">Classic Example (3P, 3R)</option>
+                                    <option value="1">Complex System (5P, 3R)</option>
+                                    <option value="2">Unsafe State Example (4P, 3R)</option>
+                                </select>
+                            </div>
+                            <div class="config-inputs">
+                                <div class="form-group">
+                                    <label for="numProcesses">Number of Processes (2-10):</label>
+                                    <input type="number" id="numProcesses" class="form-control" min="2" max="10" value="5">
+                                </div>
+                                <div class="form-group">
+                                    <label for="numResources">Number of Resources (2-10):</label>
+                                    <input type="number" id="numResources" class="form-control" min="2" max="10" value="3">
+                                </div>
+                            </div>
+                            <button id="initializeBtn" class="btn btn--primary">Initialize System</button>
+                        </section>
+
+                        <!-- Matrix Input Section -->
+                        <section id="matrixInputSection" class="card matrix-input-section" style="display: none;">
+                            <h2>Matrix Input</h2>
+                            <div class="matrix-grid">
+                                <div class="matrix-container">
+                                    <h3>Allocation Matrix</h3>
+                                    <div id="allocationMatrix" class="matrix-table"></div>
+                                </div>
+                                <div class="matrix-container">
+                                    <h3>Maximum Matrix</h3>
+                                    <div id="maximumMatrix" class="matrix-table"></div>
+                                </div>
+                                <div class="matrix-container">
+                                    <h3>Available Vector</h3>
+                                    <div id="availableVector" class="matrix-table"></div>
+                                </div>
+                            </div>
+                            <div class="action-buttons">
+                                <button id="calculateNeedBtn" class="btn btn--primary">Calculate Need Matrix</button>
+                                <button id="checkSafetyBtn" class="btn btn--primary">Check Safety</button>
+                                <button id="resetBtn" class="btn btn--secondary">Reset System</button>
+                            </div>
+                        </section>
+
+                        <!-- State Visualization -->
+                        <section id="stateSection" class="card state-section" style="display: none;">
+                            <h2>System State</h2>
+                            <div id="stateDisplay" class="state-grid"></div>
+                        </section>
+
+                        <!-- Resource Request -->
+                        <section id="requestSection" class="card request-section" style="display: none;">
+                            <h2>Resource Request</h2>
+                            <div class="request-form">
+                                <div class="form-group">
+                                    <label for="processSelect">Select Process:</label>
+                                    <select id="processSelect" class="form-control"></select>
+                                </div>
+                                <div id="requestInputs" class="request-inputs"></div>
+                                <button id="submitRequestBtn" class="btn btn--primary">Submit Request</button>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Right Panel - Action Log -->
+                    <aside class="right-panel">
+                        <div class="card log-section">
+                            <div class="log-header">
+                                <h2>Action Log</h2>
+                                <div class="log-actions">
+                                    <button id="clearLogBtn" class="btn btn--sm btn--secondary">Clear</button>
+                                    <button id="exportLogBtn" class="btn btn--sm btn--secondary">Export</button>
+                                </div>
+                            </div>
+                            <div id="actionLog" class="action-log"></div>
+                        </div>
+                    </aside>
+                </div>
+            </div>
+
+            <!-- Evaluation Cycle Tab -->
+            <div id="evaluation" class="tab-pane">
+                <div class="evaluation-layout">
+                    <!-- Control Panel -->
+                    <section class="card control-panel">
+                        <h2>Evaluation Controls</h2>
+                        <div class="controls">
+                            <button id="startAnimationBtn" class="btn btn--primary">Start Animation</button>
+                            <button id="stepForwardBtn" class="btn btn--secondary">Step Forward</button>
+                            <button id="pauseBtn" class="btn btn--secondary" style="display: none;">Pause</button>
+                            <button id="resetAnimationBtn" class="btn btn--secondary">Reset</button>
+                        </div>
+                        <div class="speed-control">
+                            <label for="speedSlider">Animation Speed:</label>
+                            <input type="range" id="speedSlider" min="500" max="3000" value="1500" step="250">
+                            <span id="speedValue">1.5s</span>
+                        </div>
+                    </section>
+
+                    <!-- Algorithm Flow -->
+                    <section class="card flow-section">
+                        <h2>Algorithm Flow</h2>
+                        <div class="flowchart">
+                            <div class="flow-step">START</div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="flow-step">Initialize Work = Available<br>Finish[i] = false for all i</div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="flow-step flow-decision">Find process i:<br>Finish[i]=false AND Need[i] ≤ Work</div>
+                            <div class="flow-branches">
+                                <div class="flow-branch">
+                                    <div class="flow-arrow flow-arrow-right">→ NO →</div>
+                                    <div class="flow-step flow-decision">All Finish[i]=true?</div>
+                                    <div class="flow-split">
+                                        <div class="flow-sub">
+                                            <div class="flow-arrow">YES ↓</div>
+                                            <div class="flow-step flow-safe">SAFE</div>
+                                        </div>
+                                        <div class="flow-sub">
+                                            <div class="flow-arrow">NO ↓</div>
+                                            <div class="flow-step flow-unsafe">UNSAFE</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flow-branch-left">
+                                    <div class="flow-arrow">↓ YES</div>
+                                    <div class="flow-step">Execute Process i<br>Work = Work + Allocation[i]<br>Finish[i] = true</div>
+                                    <div class="flow-arrow flow-arrow-back">↺ Loop back</div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Execution Visualization -->
+                    <section class="card execution-section">
+                        <h2>Safety Algorithm Execution</h2>
+                        <div id="executionStatus" class="execution-status">
+                            <div class="status-item">
+                                <strong>Current Step:</strong> <span id="currentStep">Not started</span>
+                            </div>
+                            <div class="status-item">
+                                <strong>Work Vector:</strong> <span id="workVector">-</span>
+                            </div>
+                            <div class="status-item">
+                                <strong>Safe Sequence:</strong> <span id="safeSequence">-</span>
+                            </div>
+                        </div>
+                        <div id="processCards" class="process-cards"></div>
+                    </section>
+
+                    <!-- Result Display -->
+                    <section id="resultSection" class="card result-section" style="display: none;">
+                        <h2>Result</h2>
+                        <div id="resultDisplay" class="result-display"></div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Banker's Algorithm - Help &amp; Instructions</h2>
+                <button class="modal-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <section>
+                    <h3>What is Banker's Algorithm?</h3>
+                    <p>A deadlock avoidance algorithm that tests for safety by simulating allocation of predetermined maximum possible amounts of all resources. It ensures the system never enters an unsafe state.</p>
+                </section>
+                <section>
+                    <h3>Algorithm Steps:</h3>
+                    <ol>
+                        <li><strong>Initialize:</strong> Set Work = Available, Finish[i] = false for all processes</li>
+                        <li><strong>Find:</strong> Process i where Finish[i] = false AND Need[i] ≤ Work</li>
+                        <li><strong>Execute:</strong> If found, set Work = Work + Allocation[i], Finish[i] = true</li>
+                        <li><strong>Repeat:</strong> Steps 2-3 until all processes finished or no process can be satisfied</li>
+                        <li><strong>Result:</strong> If all Finish[i] = true: System is SAFE, otherwise UNSAFE</li>
+                    </ol>
+                </section>
+                <section>
+                    <h3>How to Use This Simulator:</h3>
+                    <ol>
+                        <li>Load a sample scenario or configure system manually</li>
+                        <li>Click "Initialize System" to create the matrices</li>
+                        <li>Fill in Allocation, Maximum, and Available matrices</li>
+                        <li>Click "Calculate Need Matrix" to auto-compute needs</li>
+                        <li>Click "Check Safety" to verify system state</li>
+                        <li>Switch to "Evaluation Cycle" tab to see visual execution</li>
+                        <li>Make resource requests to test dynamic allocation</li>
+                    </ol>
+                </section>
+                <section>
+                    <h3>Key Concepts:</h3>
+                    <ul>
+                        <li><strong>Allocation:</strong> Resources currently allocated to each process</li>
+                        <li><strong>Maximum:</strong> Maximum resources each process may need</li>
+                        <li><strong>Need:</strong> Remaining resources needed (Max - Allocation)</li>
+                        <li><strong>Available:</strong> Resources currently available in the system</li>
+                        <li><strong>Safe State:</strong> A state where system can allocate resources to all processes in some order</li>
+                    </ul>
+                </section>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn--primary modal-close">Got it!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
